@@ -1,6 +1,6 @@
 resource "pritunl_server" "lab" {
   name     = "aws-lab-vpn"
-  network  = "172.27.100.0/24"
+  network  = "10.250.100.0/24"
   port     = 19649
   protocol = "udp"
 
