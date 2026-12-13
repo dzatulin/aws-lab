@@ -27,7 +27,7 @@ resource "aws_vpc_security_group_ingress_rule" "common_probe_nat" {
 resource "aws_vpc_security_group_ingress_rule" "common_probe_vpn" {
   security_group_id = aws_security_group.common_probe.id
 
-  cidr_ipv4   = "172.27.100.0/24"
+  cidr_ipv4   = "10.250.100.0/24"
   ip_protocol = "tcp"
   from_port   = 8080
   to_port     = 8080

@@ -78,5 +78,31 @@ resource "aws_vpc_security_group_ingress_rule" "common_test_http" {
   ip_protocol = "tcp"
   from_port   = 8080
   to_port     = 8080
-  cidr_ipv4   = "172.27.100.0/24"
+  cidr_ipv4   = "10.250.100.0/24"
+}
+
+
+resource "aws_vpc_security_group_ingress_rule" "dev_ssh_vpn" {
+  security_group_id = aws_security_group.dev_test.id
+
+  cidr_ipv4   = "10.250.100.0/24"
+  ip_protocol = "tcp"
+  from_port   = 22
+  to_port     = 22
+
+  description = "SSH from Pritunl VPN"
+}
+
+
+resource "aws_vpc_security_group_egress_rule" "pritunl_ssh_to_dev_tgw" {
+  count = var.route_dev_via_tgw ? 1 : 0
+
+  security_group_id = aws_security_group.common_test.id
+
+  cidr_ipv4   = "10.20.1.142/32"
+  ip_protocol = "tcp"
+  from_port   = 22
+  to_port     = 22
+
+  description = "SSH to Dev EC2 via Transit Gateway"
 }

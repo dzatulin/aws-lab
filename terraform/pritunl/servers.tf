@@ -26,7 +26,7 @@ resource "pritunl_server" "lab" {
   route {
     network     = "10.20.0.0/16"
     comment     = "DevVPC"
-    nat         = true
+    nat         = false
     net_gateway = false
   }
 }

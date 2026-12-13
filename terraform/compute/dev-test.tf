@@ -1,14 +1,19 @@
+
 resource "aws_instance" "dev_test" {
   ami           = aws_instance.pritunl.ami
   instance_type = "t3.micro"
 
   subnet_id = data.terraform_remote_state.network.outputs.dev_private_subnet_id
 
+  private_ip = "10.20.1.142"
+
   vpc_security_group_ids = [
     data.terraform_remote_state.network.outputs.dev_security_group_id
   ]
 
   associate_public_ip_address = false
+
+  key_name = "main-lab-key"
 
   user_data = file("${path.module}/templates/dev-http.sh")
 
