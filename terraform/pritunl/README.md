@@ -32,7 +32,7 @@
 | --- | --- |
 | VPC, subnet, маршрути | [`network/`](../network/) |
 | Security Groups | [`network/security-groups.tf`](../network/security-groups.tf) |
-| Pritunl EC2 та user-data | [`compute/pritunel.tf`](../compute/pritunel.tf) |
+| Pritunl EC2 та user-data | [`compute/pritunl.tf`](../compute/pritunl.tf) |
 | Встановлення MongoDB і Pritunl | [`compute/templates/pritunl.sh.tftpl`](../compute/templates/pritunl.sh.tftpl) |
 | Elastic IP | [`compute/elastic-ip.tf`](../compute/elastic-ip.tf) |
 | IAM і SSM | [`compute/iam.tf`](../compute/iam.tf) |
@@ -199,4 +199,23 @@ curl -v http://<PRIVATE_IP>:<PORT>
 
 Pritunl Cloud Route Advertisement керує зворотним маршрутом до VPN CIDR через AWS API. Для цього EC2 використовує IAM Role та вимкнений Source/Destination Check.
 
-Відповідні налаштування AWS наведені в [IAM](../compute/iam.tf), [EC2](../compute/pritunel.tf) та [Routing](../network/routing.tf).
+Відповідні налаштування AWS наведені в [IAM](../compute/iam.tf), [EC2](../compute/pritunl.tf) та [Routing](../network/routing.tf).
+
+
+## Стан після cleanup — 2026-12-13
+
+Тести Transit Gateway завершено: TGW, його attachments, тестові підмережі,
+маршрути та EC2 Dev/Common probe прибрано з конфігурації. Параметри
+`enable_tgw_test` і `route_dev_via_tgw` більше не використовуються;
+не передавайте їх через CLI або старі tfvars.
+
+Залишено Common/Dev VPC та Peering. Pritunl EC2, його MongoDB, IAM,
+EIP і основна security group збережені. Чинний VPN pool — `10.250.100.0/24`.
+Common route має `nat=false`, Dev `10.20.0.0/16` — `nat=true`.
+Повернення VPN pool у Common як і раніше керується Pritunl advertisement.
+
+У Dev більше немає тестового HTTP/SSH сервера або його security group.
+Для наступного тесту доступу потрібно окремо створити цільовий ресурс
+із мінімальними правилами доступу. Для Enterprise SSO наступний крок —
+активація Enterprise-підписки та налаштування IdP. На момент cleanup API
+показав `active=false`, `status=canceled`; SSO ще не перевірено.

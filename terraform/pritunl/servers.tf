@@ -17,7 +17,7 @@ resource "pritunl_server" "lab" {
   # Preserve client IPs in Common; the Pritunl host manages the AWS return route.
   route {
     network     = "10.10.0.0/16"
-    comment     = "СommonVPC"
+    comment     = "ommonVPC"
     nat         = false
     net_gateway = false
   }
@@ -26,7 +26,7 @@ resource "pritunl_server" "lab" {
   route {
     network     = "10.20.0.0/16"
     comment     = "DevVPC"
-    nat         = false
+    nat         = true
     net_gateway = false
   }
 }
