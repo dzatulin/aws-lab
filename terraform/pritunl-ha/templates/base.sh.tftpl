@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+export AWS_DEFAULT_REGION=eu-central-1
+cd /root
+curl --retry 8 -fsSL https://s3.eu-central-1.amazonaws.com/amazon-ssm-eu-central-1/latest/linux_amd64/amazon-ssm-agent.rpm -o agent.rpm
+rpm -q amazon-ssm-agent || rpm -Uvh agent.rpm
+systemctl enable --now amazon-ssm-agent
+%{ if host2 ~}
+# Use the official HTTPS repositories for this bootstrap only. The shared SG blocks HTTP.
+alma_repos=(
+  --disablerepo='*' --enablerepo=baseos,appstream,extras
+  --setopt=baseos.mirrorlist= --setopt=baseos.baseurl=https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/
+  --setopt=appstream.mirrorlist= --setopt=appstream.baseurl=https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/
+  --setopt=extras.mirrorlist= --setopt=extras.baseurl=https://repo.almalinux.org/almalinux/9/extras/x86_64/os/
+)
+dnf -y "$${alma_repos[@]}" install unzip openssl
+%{ else ~}
+dnf install -y unzip openssl
+%{ endif ~}
+curl --retry 5 -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o cli.zip
+unzip -qo cli.zip
+./aws/install --update
+export PATH=/usr/local/bin:$PATH

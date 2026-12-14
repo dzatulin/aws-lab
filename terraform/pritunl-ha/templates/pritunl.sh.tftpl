@@ -1,0 +1,41 @@
+cat >/etc/yum.repos.d/pritunl.repo <<'REPO'
+[pritunl]
+name=Pritunl
+baseurl=https://repo.pritunl.com/stable/yum/oraclelinux/9/
+enabled=1
+gpgcheck=1
+gpgkey=https://raw.githubusercontent.com/pritunl/pgp/master/pritunl_repo_pub.asc
+REPO
+systemctl disable --now firewalld || true
+%{ if host2 ~}
+# Match Host 1. Do not silently join with different VPN binaries.
+dnf -y "$${alma_repos[@]}" --enablerepo=pritunl install \
+  pritunl-1.34.4822.59-1.el9.oraclelinux.x86_64 \
+  pritunl-openvpn-2.7.10-1.el9.oraclelinux.x86_64 wireguard-tools
+trap 'rm -f /run/ha-param' EXIT
+%{ else ~}
+dnf -y install pritunl pritunl-openvpn wireguard-tools
+%{ endif ~}
+umask 077
+for i in {1..120}; do
+ if aws ssm get-parameter --name /pritunl-ha/v1/connection --with-decryption --query Parameter.Value --output text >/run/ha-param; then break; fi
+ sleep 5
+done
+python3 - <<'PY'
+from pathlib import Path
+import json
+s=json.loads(Path('/run/ha-param').read_text())
+Path('/etc/ha-ca.pem').write_text(s['ca'])
+p=Path('/etc/pritunl.conf')
+config=json.loads(p.read_text()) if p.exists() else {}
+config['mongodb_uri']='mongodb://pritunl:'+s['password']+'@10.10.31.10:27017/pritunl?authSource=pritunl&tls=true&tlsCAFile=/etc/ha-ca.pem'
+p.chmod(0o600) if p.exists() else None
+p.write_text(json.dumps(config))
+Path('/run/ha-param').unlink()
+PY
+%{ if host2 ~}
+# Validate the private CA and the database IP before starting the new service.
+timeout 15 openssl s_client -connect 10.10.31.10:27017 -verify_ip 10.10.31.10 \
+  -verify_return_error -CAfile /etc/ha-ca.pem </dev/null >/dev/null
+%{ endif ~}
+systemctl enable --now pritunl
